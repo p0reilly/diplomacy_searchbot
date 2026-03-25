@@ -1,35 +1,26 @@
-POSTMAN_DIR=$(realpath thirdparty/github/fairinternal/postman/)
-
-.PHONY: all compile clean dipcc protos
+.PHONY: all compile clean dipcc protos nest
 
 all: compile
 
-# Target to build all internal code and resources.
-compile: | dipcc protos selfplay
+# Target to build all internal code and resources (inference-only).
+compile: | dipcc protos nest
 
 dipcc:
 	PYDIPCC_OUT_DIR=$(realpath ./fairdiplomacy) SKIP_TESTS=1 bash ./dipcc/compile.sh
 
-selfplay:
-	mkdir -p build/selfplay
-	cd build/selfplay \
-		&& cmake ../../fairdiplomacy/selfplay/cc -DPOSTMAN_DIR=$(POSTMAN_DIR) -DCMAKE_LIBRARY_OUTPUT_DIRECTORY=../../fairdiplomacy/selfplay \
-		&& make -j
-
 protos:
 	protoc conf/*.proto --python_out ./
-	python heyhi/bin/patch_protos.py conf/*pb2.py
+	python3 heyhi/bin/patch_protos.py conf/*pb2.py
 	realpath fva_starting_position.json > fva_starting_position.index
 
-test: | test_fast test_integration
+nest:
+	pip3 install -e thirdparty/github/fairinternal/postman/nest/
+
+test: | test_fast
 
 test_fast: | compile
 	@echo "Running fast (unit) tests"
-	nosetests heyhi/ fairdiplomacy/ unit_tests/
-
-test_integration: | compile
-	@echo "Running slow (intergration) tests"
-	nosetests -x integration_tests/
+	python3 -m pytest heyhi/ fairdiplomacy/ unit_tests/
 
 clean:
 	make -C dipcc clean

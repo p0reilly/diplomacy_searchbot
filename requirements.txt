@@ -1,17 +1,14 @@
 attrs==20.2.0
 attr
-black==19.10b0
 flask
 ipdb
 joblib
-nose
-numba
-nvidia-ml-py3
+numba>=0.56
+pytest
+submitit
 pandas
 parameterized
 psutil
-pre-commit
-pyzmq==20.0.0
 tabulate
 tensorboard
 torch
@@ -20,11 +17,7 @@ typing_extensions
 
 # diplomacy_research deps
 tornado>=5.0
-protobuf>=3.6.1
+protobuf>=7.34
 pyyaml
 python-hostlist
-gym>=0.9.6
 requests
-grpcio==1.15.0
-grpcio-tools==1.15.0
-submitit~=1.4
