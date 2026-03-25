@@ -93,9 +93,13 @@ def load_diplomacy_model_model_and_args(
     Returns:
         (diplomacy_model_model, dictified version of conf.conf_cfgs.TrainTask)
     """
-    if map_location != "cpu" and not torch.cuda.is_available():
-        logging.warning("No CUDA so will load model to CPU instead of %s", map_location)
-        map_location = "cpu"
+    if map_location != "cpu":
+        if map_location.startswith("cuda") and not torch.cuda.is_available():
+            logging.warning("No CUDA so will load model to CPU instead of %s", map_location)
+            map_location = "cpu"
+        elif map_location.startswith("mps") and not torch.backends.mps.is_available():
+            logging.warning("No MPS so will load model to CPU instead of %s", map_location)
+            map_location = "cpu"
 
     # Loading model to gpu right away will load optimizer state we don't care about.
     checkpoint = torch.load(checkpoint_path, map_location="cpu")

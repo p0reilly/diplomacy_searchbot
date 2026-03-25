@@ -2,6 +2,10 @@
 #
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
+#
+# NOTE (Apple Silicon inference build): This file requires the 'postman' gRPC
+# library which is not built in this configuration. Importing this module will
+# fail at runtime. Use SearchBotAgent (searchbot_agent.py) directly instead.
 
 import faulthandler
 import logging
@@ -14,7 +18,10 @@ from functools import partial
 from typing import List, Tuple, Dict, Union, Sequence, Optional
 
 import numpy as np
-import postman
+try:
+    import postman
+except ImportError:
+    postman = None  # type: ignore[assignment]
 import torch
 
 from fairdiplomacy import pydipcc
@@ -30,7 +37,10 @@ from fairdiplomacy.data.dataset import DataFields, cat_pad_inputs
 from fairdiplomacy.models.consts import MAX_SEQ_LEN, POWERS
 from fairdiplomacy.models.diplomacy_model.load_model import load_diplomacy_model_model
 from fairdiplomacy.models.diplomacy_model.order_vocabulary import EOS_IDX
-from fairdiplomacy.selfplay.ckpt_syncer import CkptSyncer
+try:
+    from fairdiplomacy.selfplay.ckpt_syncer import CkptSyncer
+except ImportError:
+    CkptSyncer = None  # type: ignore[assignment,misc]
 from fairdiplomacy.utils.cat_pad_sequences import cat_pad_sequences
 from fairdiplomacy.utils.exception_handling_process import ExceptionHandlingProcess
 from fairdiplomacy.utils.game_scoring import compute_game_scores_from_state
@@ -118,7 +128,7 @@ class MultiprocSearchAgent(BaseSearchAgent):
 
     @classmethod
     def do_model_request(
-        cls, x: DataFields, temperature: float, top_p: float, *, client: postman.Client
+        cls, x: DataFields, temperature: float, top_p: float, *, client: "postman.Client"
     ) -> Tuple[List[List[Tuple[str]]], np.ndarray]:
         """Synchronous request to model server
 
@@ -488,7 +498,7 @@ def run_server(port, batch_size, port_q=None, **kwargs):
 
 
 def server_handler(
-    q: postman.ComputationQueue,
+    q: "postman.ComputationQueue",
     load_model_fn,
     seed,
     output_transform=None,

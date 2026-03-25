@@ -100,7 +100,7 @@ TensorDict ThreadPool::encode_inputs_state_only_multi(vector<Game *> &games,
         EncodingArrayPointers{
             fields["x_board_state"].index({i}).data_ptr<float>(),
             fields["x_prev_state"].index({i}).data_ptr<float>(),
-            fields["x_prev_orders"].index({i}).data_ptr<long>(),
+            fields["x_prev_orders"].index({i}).data_ptr<int64_t>(),
             fields["x_season"].index({i}).data_ptr<float>(),
             fields["x_year_encoded"].index({i}).data_ptr<float>(),
             fields["x_in_adj_phase"].index({i}).data_ptr<float>(),
@@ -132,7 +132,7 @@ TensorDict ThreadPool::encode_inputs_all_powers_multi(vector<Game *> &games,
         EncodingArrayPointers{
             fields["x_board_state"].index({i}).data_ptr<float>(),
             fields["x_prev_state"].index({i}).data_ptr<float>(),
-            fields["x_prev_orders"].index({i}).data_ptr<long>(),
+            fields["x_prev_orders"].index({i}).data_ptr<int64_t>(),
             fields["x_season"].index({i}).data_ptr<float>(),
             fields["x_year_encoded"].index({i}).data_ptr<float>(),
             fields["x_in_adj_phase"].index({i}).data_ptr<float>(),
@@ -163,7 +163,7 @@ TensorDict ThreadPool::encode_inputs_multi(vector<Game *> &games,
         EncodingArrayPointers{
             fields["x_board_state"].index({i}).data_ptr<float>(),
             fields["x_prev_state"].index({i}).data_ptr<float>(),
-            fields["x_prev_orders"].index({i}).data_ptr<long>(),
+            fields["x_prev_orders"].index({i}).data_ptr<int64_t>(),
             fields["x_season"].index({i}).data_ptr<float>(),
             fields["x_year_encoded"].index({i}).data_ptr<float>(),
             fields["x_in_adj_phase"].index({i}).data_ptr<float>(),
@@ -319,7 +319,7 @@ void ThreadPool::encode_state_for_game(Game *game, int input_version,
   } else {
     memset(pointers.x_prev_state, 0,
            81 * board_state_enc_width(input_version) * sizeof(float));
-    memset(pointers.x_prev_orders, 0, 2 * PREV_ORDERS_CAPACITY * sizeof(long));
+    memset(pointers.x_prev_orders, 0, 2 * PREV_ORDERS_CAPACITY * sizeof(int64_t));
   }
 
   // encode x_season

@@ -13,7 +13,14 @@ from fairdiplomacy.models.consts import POWERS
 from fairdiplomacy.utils.thread_pool_encoding import FeatureEncoder
 
 
-_DEFAULT_DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
+def _get_default_device():
+    if torch.cuda.is_available():
+        return "cuda"
+    if torch.backends.mps.is_available():
+        return "mps"
+    return "cpu"
+
+_DEFAULT_DEVICE = _get_default_device()
 
 
 class ModelSampledAgent(BaseAgent):

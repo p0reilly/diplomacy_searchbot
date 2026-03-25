@@ -11,7 +11,6 @@ import numpy as np
 
 from fairdiplomacy.agents import build_agent_from_cfg
 from fairdiplomacy.compare_agents import run_1v6_trial, run_1v6_trial_multiprocess
-from fairdiplomacy.models.diplomacy_model import train_sl
 from fairdiplomacy.situation_check import run_situation_check
 
 import heyhi
@@ -53,25 +52,6 @@ def compare_agents(cfg):
         result = run_1v6_trial(agent_one, agent_six, power_string, cfg, cf_agent=cf_agent)
         logging.warning("Result: {}".format(result))
 
-
-@_register
-def train(cfg):
-    train_sl.run_with_cfg(cfg)
-
-
-@_register
-def exploit(cfg):
-    # Do not load RL stuff by default.
-    import fairdiplomacy.selfplay.exploit
-
-    fairdiplomacy.selfplay.exploit.task(cfg)
-
-
-@_register
-def build_db_cache(cfg):
-    from fairdiplomacy.data.build_db_cache import build_db_cache_from_cfg
-
-    build_db_cache_from_cfg(cfg)
 
 
 @heyhi.save_result_in_cwd

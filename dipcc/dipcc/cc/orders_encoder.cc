@@ -48,7 +48,7 @@ OrdersEncoder::OrdersEncoder(
     : order_vocabulary_to_idx_(order_vocabulary_to_idx), max_cands_(max_cands),
       allow_buggy_duplicates_(allow_buggy_duplicates) {}
 
-void OrdersEncoder::encode_prev_orders_deepmind(Game *game, long *r) const {
+void OrdersEncoder::encode_prev_orders_deepmind(Game *game, int64_t *r) const {
   memset(r, 0, 2 * PREV_ORDERS_WIDTH * sizeof(long));
 
   vector<pair<int32_t, int8_t>> prev_orders;
@@ -291,9 +291,9 @@ void OrdersEncoder::encode_valid_orders(Power power, GameState &state,
 // Returns a 3d vector of string (batch, power, orders)
 vector<vector<vector<string>>>
 OrdersDecoder::decode_order_idxs(torch::Tensor *order_idxs) const {
-  auto accessor = order_idxs->accessor<long, 3>();
-  long batch_size = accessor.size(0);
-  long max_seq_len = accessor.size(2);
+  auto accessor = order_idxs->accessor<int64_t, 3>();
+  int64_t batch_size = accessor.size(0);
+  int64_t max_seq_len = accessor.size(2);
 
   vector<vector<vector<string>>> r(batch_size);
   for (int b = 0; b < batch_size; ++b) {

@@ -30,7 +30,7 @@ enum ThreadPoolJobType { STEP, ENCODE, ENCODE_STATE_ONLY, ENCODE_ALL_POWERS };
 struct EncodingArrayPointers {
   float *x_board_state;
   float *x_prev_state;
-  long *x_prev_orders;
+  int64_t *x_prev_orders;
   float *x_season;
   float *x_year_encoded;
   float *x_in_adj_phase;

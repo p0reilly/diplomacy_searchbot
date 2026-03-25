@@ -45,7 +45,7 @@ public:
                                       int64_t *r_powers) const;
 
   // Encode x_prev_orders into pre-allocated memory pointed to by r.
-  void encode_prev_orders_deepmind(Game *game, long *r) const;
+  void encode_prev_orders_deepmind(Game *game, int64_t *r) const;
 
   int get_max_cands() const { return max_cands_; }
 

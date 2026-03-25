@@ -33,9 +33,13 @@ class ModelWrapper:
         half_precision=False,
         skip_model_cache=False,
     ):
-        if not torch.cuda.is_available():
-            logging.warning("Using cpu because cuda not available")
-            device = "cpu"
+        if device == "cuda" and not torch.cuda.is_available():
+            if torch.backends.mps.is_available():
+                logging.info("CUDA not available, using MPS (Apple Silicon)")
+                device = "mps"
+            else:
+                logging.warning("Using cpu because cuda not available")
+                device = "cpu"
 
         def load_model(path):
             if skip_model_cache:

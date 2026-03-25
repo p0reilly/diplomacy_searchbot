@@ -6,7 +6,7 @@
 
 def parse_device(device):
     try:
-        if device.startswith("cuda") or device.startswith("cpu"):
+        if device.startswith("cuda") or device.startswith("cpu") or device.startswith("mps"):
             return device
     except AttributeError:
         pass
