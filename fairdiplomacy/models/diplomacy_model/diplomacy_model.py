@@ -676,6 +676,10 @@ class LSTMDiplomacyModelDecoder(nn.Module):
         with timings("dec.prep"):
             device = enc.device
 
+            # MPS has int32 bugs (boolean indexing, sum/max reductions); always use int64
+            if all_cand_idxs.dtype != torch.int64:
+                all_cand_idxs = all_cand_idxs.long()
+
             if (loc_idxs == -1).all():
                 return (
                     torch.empty(*all_cand_idxs.shape[:2], dtype=torch.long, device=device).fill_(
@@ -742,7 +746,18 @@ class LSTMDiplomacyModelDecoder(nn.Module):
                 power_emb = all_power_embs[:, step]
 
             with timings("dec.loc_enc"):
-                num_cands = max_cand_per_step[step]
+                num_cands = max_cand_per_step[step].item()
+                # Guard against 0-size tensors: MPS gives wrong .any() results on them.
+                # When num_cands==0, all powers are done — take the early exit immediately.
+                if num_cands == 0:
+                    for _step in range(step, all_cand_idxs.shape[1]):
+                        all_global_order_idxs.append(
+                            torch.empty(all_cand_idxs.shape[0], dtype=torch.long, device=device).fill_(EOS_IDX)
+                        )
+                        all_local_order_idxs.append(
+                            torch.empty(all_cand_idxs.shape[0], dtype=torch.long, device=device).fill_(EOS_IDX)
+                        )
+                    break
                 cand_idxs = all_cand_idxs[:, step, :num_cands].long().contiguous()
 
                 if self.avg_embedding:
