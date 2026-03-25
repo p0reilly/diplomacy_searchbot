@@ -116,6 +116,7 @@ def _extra_fields(msg_name, descriptor):
     # Imports and typing has to be put here as the whole function will be
     # copied to _pb2.py.
     from typing import List, Dict, Union
+    from google.protobuf import message as _message
 
     Scalar = Union[None, str, float, int, bool]
     NestedDictList = Union[Dict[str, "NestedDictList"], List["NestedDictList"], Scalar]
@@ -162,7 +163,7 @@ def _extra_fields(msg_name, descriptor):
 
             if isinstance(value, _message.Message):
                 value = maybe_to_dict(value)
-            elif field.label == field.LABEL_REPEATED:
+            elif field.is_repeated:
                 if type(value).__name__.split(".")[-1] == "ScalarMapContainer":
                     value = {x: maybe_to_dict(value[x]) for x in value}
                 else:
@@ -226,12 +227,12 @@ def _extra_fields(msg_name, descriptor):
                 chosen_oneof = self.WhichOneof(field_to_oneof_name[name])
                 if name != chosen_oneof:
                     continue
-            value = _message.Message.__getattribute__(self, name)
+            value = getattr(self, name)
             if isinstance(value, _message.Message):
                 value = maybe_to_dict(value)
                 if not with_all and not value and name not in field_to_oneof_name:
                     continue
-            elif field.label == field.LABEL_REPEATED:
+            elif field.is_repeated:
                 if type(value).__name__.split(".")[-1] == "ScalarMapContainer":
                     value = {x: maybe_to_dict(value[x]) for x in value}
                 else:
@@ -329,6 +330,35 @@ def patch_pb2(pb2_path):
         )
         lines.append(f"Frozen{short_klass} = FROZEN_SYM_BD['{klass}']")
 
+    if not old_full_classes:
+        # New-style protobuf (4.x+): no @@protoc_insertion_point(class_scope) comments.
+        # Inject runtime code to enumerate all message types from the file descriptor.
+        lines.append(
+            "def _heyhi_fill_frozen_all(file_desc):\n"
+            "    def _recurse(msg_desc, klass):\n"
+            "        if msg_desc.GetOptions().map_entry: return\n"
+            "        full_name = msg_desc.full_name\n"
+            "        if full_name not in FROZEN_SYM_BD:\n"
+            "            short = full_name[len('fairdiplomacy.'):] if full_name.startswith('fairdiplomacy.') else full_name\n"
+            "            frozen = create_frozen_class(klass, short)\n"
+            "            FROZEN_SYM_BD[full_name] = frozen\n"
+            "            # Register at module level for pickle support (Frozen<Name> = ...)\n"
+            "            var = 'Frozen' + short\n"
+            "            if '.' not in short:\n"
+            "                globals()[var] = frozen\n"
+            "            else:\n"
+            "                # Nested: set as attribute on parent frozen class (FrozenParent.Child = ...)\n"
+            "                parts = short.rsplit('.', 1)\n"
+            "                parent_var = 'Frozen' + parts[0]\n"
+            "                parent_frozen = globals().get(parent_var)\n"
+            "                if parent_frozen is not None: setattr(parent_frozen, parts[1], frozen)\n"
+            "        for nd in msg_desc.nested_types:\n"
+            "            if hasattr(klass, nd.name): _recurse(nd, getattr(klass, nd.name))\n"
+            "    for top_name, msg_desc in file_desc.message_types_by_name.items():\n"
+            "        if top_name in globals(): _recurse(msg_desc, globals()[top_name])\n"
+            "_heyhi_fill_frozen_all(DESCRIPTOR)"
+        )
+
     with open(pb2_path, "w") as stream:
         stream.write("\n".join(lines))
 
@@ -347,6 +377,17 @@ def patch_pb2(pb2_path):
         if len(short_klass.split(".")) == 1:
             lines.append(f"Proto_{short_klass} = {short_klass}")
         lines.append(f"{short_klass} = FROZEN_SYM_BD['{klass}']")
+
+    if not old_full_classes:
+        # New-style protobuf: create frozen aliases at runtime from FROZEN_SYM_BD.
+        lines.append(
+            "for _heyhi_k, _heyhi_v in list(FROZEN_SYM_BD.items()):\n"
+            "    _heyhi_s = _heyhi_k[len('fairdiplomacy.'):] if _heyhi_k.startswith('fairdiplomacy.') else _heyhi_k\n"
+            "    if '.' not in _heyhi_s:\n"
+            "        globals()['Proto_' + _heyhi_s] = globals().get(_heyhi_s)\n"
+            "        globals()[_heyhi_s] = _heyhi_v\n"
+            "del _heyhi_k, _heyhi_v, _heyhi_s"
+        )
     lines.append(f"{TAG} end\n")
 
     cfgs_path = str(pb2_path).replace("_pb2", "_cfgs")
@@ -464,7 +505,7 @@ def patch_pb2_pyi(pb2_pyi_path, pb2_include_path, cfgs_include_path):
                     fieldtype_to_use = fieldtype_to_use.replace("_pb2.", "_cfgs.")
 
                     # Handle default and repeated fields
-                    if field.label == field.LABEL_REPEATED:
+                    if field.is_repeated:
                         fieldtype_to_use = f"Sequence[{fieldtype_to_use}]"
                     elif not (
                         field.has_default_value
@@ -517,7 +558,7 @@ def patch_pb2_pyi(pb2_pyi_path, pb2_include_path, cfgs_include_path):
                     ):
                         fieldtype_to_use = f"Union[{fieldtype_to_use},Dict[str,Any]]"
                     # Handle repeated fields
-                    if field.label == field.LABEL_REPEATED:
+                    if field.is_repeated:
                         fieldtype_to_use = f"typing.Iterable[{fieldtype_to_use}]"
 
                     lines.append(line)
